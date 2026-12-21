@@ -1,6 +1,6 @@
 # webgpu-ffi.calcit
 
-Typed WebGPU external-object FFI definitions, host input unions, compile-time typed descriptors (`to-js-dict` / `JsDictScalar`), typed `JsPromise<T>` async methods, usage/stage bitflags, vertex format helpers, and safe JS array/property interop utilities for [Calcit](https://calcit-lang.org) `0.74.0+`.
+Typed WebGPU external-object FFI definitions, host input unions, compile-time typed descriptors (`to-js-dict` / `JsDictScalar`), typed `JsPromise<T>` async methods, usage/stage bitflags, vertex format helpers, and safe JS array/property interop utilities for [Calcit](https://calcit-lang.org) `0.74.3+`.
 
 ## Namespaces
 
@@ -23,8 +23,8 @@ Typed WebGPU external-object FFI definitions, host input unions, compile-time ty
 Add to your `deps.cirru`:
 
 ```cirru
-{} (:calcit-version |0.74.2)
-  :dependencies $ {} (|WebGPU-Art/webgpu-ffi.calcit |0.2.0)
+{} (:calcit-version |0.74.3)
+  :dependencies $ {} (|WebGPU-Art/webgpu-ffi.calcit |0.2.1)
 ```
 
 Then require in your Calcit namespace:
