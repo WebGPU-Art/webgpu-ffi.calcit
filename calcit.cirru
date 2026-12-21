@@ -755,12 +755,10 @@
           :require (webgpu-ffi.types :as types) (webgpu-ffi.constants :as constants) (webgpu-ffi.descriptors :as descriptors) (webgpu-ffi.interop :as interop)
     'webgpu-ffi.types $ %{} 'FileEntry
       :defs $ {}
-        'ArrayBufferHost $ %{} 'CodeEntry (:doc "|JS ArrayBuffer external-object capability.")
-          :code $ quote $ deftrait ArrayBufferHost (:byte-length Number)
+        'ArrayBufferHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/ArrayBufferHost external-object capability."
+          :code $ quote $ deftype ArrayBufferHost js-ffi.typed-arrays/ArrayBufferHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-            :names $ {} $ :byte-length |byteLength
-          :schema $ quote Trait
         'BindingResource $ %{} 'CodeEntry
           :doc "|WebGPU GPUBindingResource host input union (sampler, texture view, external texture, buffer binding)."
           :code $ quote $ defunion BindingResource GpuSampler GpuTextureView GpuExternalTexture GpuBufferBindingHost
@@ -768,11 +766,39 @@
           :ffi $ {} (:backend :js) (:kind :external-union) (:target :browser)
           :schema $ quote UnionDef
         'BufferSource $ %{} 'CodeEntry
-          :doc "|WebGPU BufferSource host input union (ArrayBuffer, TypedArray, DataView)."
-          :code $ quote $ defunion BufferSource ArrayBufferHost TypedArrayHost Float32ArrayHost Uint32ArrayHost Uint16ArrayHost Uint8ArrayHost DataViewHost
+          :doc "|WebGPU BufferSource host input union unifying js-ffi.typed-arrays ArrayBufferHost, TypedArrayHost (Float32/Uint8/Uint16/Uint32/Int32), and DataViewHost."
+          :code $ quote $ defunion BufferSource ta/ArrayBufferHost TypedArrayHost ta/Float32ArrayHost ta/Uint8ArrayHost ta/Uint16ArrayHost ta/Uint32ArrayHost ta/Int32ArrayHost ta/DataViewHost
           :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-union) (:target :browser)
           :schema $ quote UnionDef
+          :tests $ [] $ %{} 'TestEntry (:name |zero-cast-js-ffi-typed-arrays)
+            :code $ quote $ let
+                _upload $ fn (queue buf dest layout size typed-arr ta-bs alias-f32)
+                  fn-type $ Fn GpuQueue GpuBuffer JsObject JsObject JsObject TypedArrayHost ta/BufferSource Float32ArrayHost (-> ta/Float32ArrayHost) (:features :js-ffi)
+                  let
+                      f32 $ ta/alloc-float32 16
+                      u8 $ ta/alloc-uint8 64
+                      u16 $ ta/alloc-uint16 16
+                      u32 $ ta/alloc-uint32 16
+                      i32 $ ta/alloc-int32 16
+                      ab $ ta/alloc-array-buffer 64
+                      dv $ ta/data-view ab 0 64
+                      mapped $ .get-mapped-range buf
+                    .write-buffer queue buf 0 f32
+                    .write-buffer queue buf 0 u8
+                    .write-buffer queue buf 0 u16
+                    .write-buffer queue buf 0 u32
+                    .write-buffer queue buf 0 i32
+                    .write-buffer queue buf 0 ab
+                    .write-buffer queue buf 0 dv
+                    .write-buffer queue buf 0 typed-arr
+                    .write-buffer queue buf 0 ta-bs
+                    .write-buffer queue buf 0 alias-f32
+                    .write-texture queue dest u8 layout size
+                    .write-texture queue dest f32 layout size
+                    .write-texture queue dest typed-arr layout size
+                    ta/float32-view mapped 0 4
+              assert= true true
         'CanvasElement $ %{} 'CodeEntry
           :doc "|HTMLCanvasElement external-object capability for WebGPU context acquisition and sizing."
           :code $ quote $ deftrait CanvasElement (:width Number) (:height Number) (:style CanvasStyle)
@@ -794,12 +820,10 @@
           :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-union) (:target :browser)
           :schema $ quote UnionDef
-        'DataViewHost $ %{} 'CodeEntry (:doc "|JS DataView external-object capability.")
-          :code $ quote $ deftrait DataViewHost (:byte-length Number) (:byte-offset Number)
+        'DataViewHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/DataViewHost external-object capability."
+          :code $ quote $ deftype DataViewHost js-ffi.typed-arrays/DataViewHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-            :names $ {} (:byte-length |byteLength) (:byte-offset |byteOffset)
-          :schema $ quote Trait
         'DocumentHost $ %{} 'CodeEntry
           :doc "|Document external-object capability for querying canvas elements."
           :code $ quote $ deftrait DocumentHost
@@ -807,13 +831,10 @@
           :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
           :schema $ quote Trait
-        'Float32ArrayHost $ %{} 'CodeEntry (:doc "|JS Float32Array external-object capability.")
-          :code $ quote $ deftrait Float32ArrayHost (:length Number) (:byte-length Number)
-            .set $ Fn Float32ArrayHost JsObject $ -> Unit
+        'Float32ArrayHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/Float32ArrayHost external-object capability."
+          :code $ quote $ deftype Float32ArrayHost js-ffi.typed-arrays/Float32ArrayHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-            :names $ {} $ :byte-length |byteLength
-          :schema $ quote Trait
         'GpuAdapter $ %{} 'CodeEntry (:doc "|WebGPU GPUAdapter capability.")
           :code $ quote $ deftrait GpuAdapter
             .request-device $ Fn GpuAdapter $ -> (JsPromise GpuDevice)
@@ -841,7 +862,7 @@
         'GpuBuffer $ %{} 'CodeEntry (:doc "|WebGPU GPUBuffer capability.")
           :code $ quote $ deftrait GpuBuffer
             .map-async $ Fn GpuBuffer Number $ -> (JsPromise Unit)
-            .get-mapped-range $ Fn GpuBuffer $ -> ArrayBufferHost
+            .get-mapped-range $ Fn GpuBuffer $ -> ta/ArrayBufferHost
             .unmap $ Fn GpuBuffer $ -> Unit
             .destroy $ Fn GpuBuffer $ -> Unit
           :examples $ []
@@ -938,6 +959,7 @@
           :code $ quote $ deftrait GpuQueue
             .submit $ Fn GpuQueue JsObject $ -> Unit
             .write-buffer $ Fn GpuQueue GpuBuffer Number BufferSource $ -> Unit
+            .write-texture $ Fn GpuQueue JsObject BufferSource JsObject JsObject $ -> Unit
             .copy-external-image-to-texture $ Fn GpuQueue JsObject JsObject JsObject $ -> Unit
             .on-submitted-work-done $ Fn GpuQueue $ -> (JsPromise Unit)
           :examples $ []
@@ -989,6 +1011,10 @@
           :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
           :schema $ quote Trait
+        'Int32ArrayHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/Int32ArrayHost external-object capability."
+          :code $ quote $ deftype Int32ArrayHost js-ffi.typed-arrays/Int32ArrayHost
+          :examples $ []
         'NavigatorHost $ %{} 'CodeEntry
           :doc "|Navigator external-object capability exposing navigator.gpu."
           :code $ quote $ deftrait NavigatorHost
@@ -1006,33 +1032,36 @@
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
           :schema $ quote Trait
         'TypedArrayHost $ %{} 'CodeEntry
-          :doc "|TypedArray (Float32Array / Uint32Array) external-object capability."
-          :code $ quote $ deftrait TypedArrayHost (:length Number) (:byte-length Number)
-            .set $ Fn TypedArrayHost JsObject $ -> Unit
+          :doc "|WebGPU TypedArray host input union unifying js-ffi.typed-arrays Float32ArrayHost, Uint8ArrayHost, Uint16ArrayHost, Uint32ArrayHost, and Int32ArrayHost."
+          :code $ quote $ defunion TypedArrayHost ta/Float32ArrayHost ta/Uint8ArrayHost ta/Uint16ArrayHost ta/Uint32ArrayHost ta/Int32ArrayHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-          :schema $ quote Trait
-        'Uint16ArrayHost $ %{} 'CodeEntry (:doc "|JS Uint16Array external-object capability.")
-          :code $ quote $ deftrait Uint16ArrayHost (:length Number) (:byte-length Number)
-            .set $ Fn Uint16ArrayHost JsObject $ -> Unit
+          :ffi $ {} (:backend :js) (:kind :external-union) (:target :browser)
+          :schema $ quote UnionDef
+          :tests $ [] $ %{} 'TestEntry (:name |accepts-all-js-ffi-typed-arrays)
+            :code $ quote $ let
+                _accept $ fn (arr)
+                  fn-type $ Fn TypedArrayHost (-> Unit) (:features :js-ffi)
+                  , &unit
+                _contract $ fn ()
+                  fn-type $ Fn (-> Unit) (:features :js-ffi)
+                  _accept $ ta/alloc-float32 4
+                  _accept $ ta/alloc-uint8 4
+                  _accept $ ta/alloc-uint16 4
+                  _accept $ ta/alloc-uint32 4
+                  _accept $ ta/alloc-int32 4
+              assert= true true
+        'Uint16ArrayHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/Uint16ArrayHost external-object capability."
+          :code $ quote $ deftype Uint16ArrayHost js-ffi.typed-arrays/Uint16ArrayHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-            :names $ {} $ :byte-length |byteLength
-          :schema $ quote Trait
-        'Uint32ArrayHost $ %{} 'CodeEntry (:doc "|JS Uint32Array external-object capability.")
-          :code $ quote $ deftrait Uint32ArrayHost (:length Number) (:byte-length Number)
-            .set $ Fn Uint32ArrayHost JsObject $ -> Unit
+        'Uint32ArrayHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/Uint32ArrayHost external-object capability."
+          :code $ quote $ deftype Uint32ArrayHost js-ffi.typed-arrays/Uint32ArrayHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-            :names $ {} $ :byte-length |byteLength
-          :schema $ quote Trait
-        'Uint8ArrayHost $ %{} 'CodeEntry (:doc "|JS Uint8Array external-object capability.")
-          :code $ quote $ deftrait Uint8ArrayHost (:length Number) (:byte-length Number)
-            .set $ Fn Uint8ArrayHost JsObject $ -> Unit
+        'Uint8ArrayHost $ %{} 'CodeEntry
+          :doc "|Type alias for canonical js-ffi.typed-arrays/Uint8ArrayHost external-object capability."
+          :code $ quote $ deftype Uint8ArrayHost js-ffi.typed-arrays/Uint8ArrayHost
           :examples $ []
-          :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
-            :names $ {} $ :byte-length |byteLength
-          :schema $ quote Trait
         'WindowHost $ %{} 'CodeEntry
           :doc "|Window viewport dimensions and devicePixelRatio capability."
           :code $ quote $ deftrait WindowHost (:inner-width Number) (:inner-height Number)
@@ -1043,3 +1072,4 @@
       :ns $ %{} 'NsEntry
         :doc "|WebGPU and browser GPU host external-object type definitions."
         :code $ quote $ ns webgpu-ffi.types
+          :require $ js-ffi.typed-arrays :as ta
