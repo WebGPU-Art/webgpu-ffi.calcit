@@ -28,5 +28,6 @@ jobs:
           set -euo pipefail
           calcit edit format
           git diff --quiet -- calcit.cirru
-          calcit --check-only --all-defs --summary-only
+          calcit --check-only --all-defs --include-tests --summary-only
           calcit test --require-match --summary-only
+          calcit calcit.cirru js
