@@ -23,8 +23,8 @@ Typed WebGPU external-object FFI definitions, host input unions, compile-time ty
 Add to your `deps.cirru`:
 
 ```cirru
-{} (:calcit-version |0.74.0)
-  :dependencies $ {} (|WebGPU-Art/webgpu-ffi.calcit |0.1.0)
+{} (:calcit-version |0.74.2)
+  :dependencies $ {} (|WebGPU-Art/webgpu-ffi.calcit |0.2.0)
 ```
 
 Then require in your Calcit namespace:
